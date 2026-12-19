@@ -1,5 +1,5 @@
 /* ==========================================================================
-   BAMBUS OS 90 – RETRO WARTUNGSFENSTER & ARCADE SUITE
+   BAMBUS OS 90 – RETRO WARTUNGSFENSTER, PROGRAMME & EASTER EGGS
    ==========================================================================
    SCHALTER: Auf false stellen, um die normale Bambus News sofort wieder
    freizugeben (oder ?preview=live an die URL hängen zum selbst Testen).
@@ -17,9 +17,56 @@ const WARTUNG_AKTIV = true;
     let activeGameCleanup = null;
     let statusLoopInterval = null;
     let clockInterval = null;
+    let topZIndex = 30;
+    let clockClickCount = 0;
+    let currentPhotoIndex = 0;
+
+    // Deine 6 hochgeladenen Bilder im Papierkorb (exakte Dateinamen aus GitHub!)
+    const TRASH_PHOTOS = [
+        { file: '1.jpg',      label: 'Beweisfoto_01.jpg',       origin: 'C:\\KAPO\\GEHEIM\\',   size: '412 KB', note: 'Gelöscht von: Polizist XY (14.03.1994)' },
+        { file: '2.jpg',      label: 'Beweisfoto_02.jpg',       origin: 'C:\\SVZ\\ARCHIV\\',    size: '389 KB', note: 'Klassifizierung: STRENG VERTRAULICH' },
+        { file: '3.jpg',      label: 'Akte_X_Fund_03.jpg',      origin: 'C:\\KELLER\\KISTE4\\', size: '504 KB', note: 'Sollte eigentlich geschreddert werden!' },
+        { file: '4.jpg',      label: 'Flurfunk_Leak_04.jpg',    origin: 'C:\\KDO\\ENTWUERFE\\', size: '298 KB', note: 'Achtung: Nicht dem Dienstchef zeigen!' },
+        { file: '5.jpg',      label: 'Zensiert_05.jpg',         origin: 'C:\\PAUSENRAUM\\',     size: '447 KB', note: 'Gesichert vor der grossen Razzia 1996' },
+        { file: '6.jpg.jpeg', label: 'TopSecret_06.jpeg',       origin: 'C:\\TRESOR\\TOP\\',    size: '615 KB', note: 'Letzte bekannte Aufnahme – absolut legendär' }
+    ];
 
     /* ----------------------------------------------------------------------
-       1. RETRO 8-BIT CHIPTUNE SOUND ENGINE (OHNE EXTERNE DATEIEN)
+       1. EASTER EGG TRACKER (6 VERSTECKTE EIER)
+       ---------------------------------------------------------------------- */
+    const TOTAL_EGGS = 6;
+    function unlockEgg(eggKey, toastText) {
+        const found = JSON.parse(localStorage.getItem('w90_eggs') || '[]');
+        if (!found.includes(eggKey)) {
+            found.push(eggKey);
+            localStorage.setItem('w90_eggs', JSON.stringify(found));
+            playBootChime();
+            showRetroBalloon(`🥚 EASTER EGG #${found.length}/${TOTAL_EGGS} ENTDECKT!\n${toastText}`);
+        }
+        updateEggBadge();
+    }
+
+    function updateEggBadge() {
+        const found = JSON.parse(localStorage.getItem('w90_eggs') || '[]');
+        const el = document.getElementById('w90-egg-status');
+        if (el) {
+            el.innerText = found.length >= TOTAL_EGGS
+                ? `🏆 Alle ${TOTAL_EGGS} Eier gefunden!`
+                : `🥚 Easter Eggs: ${found.length}/${TOTAL_EGGS}`;
+        }
+    }
+
+    function showRetroBalloon(msg) {
+        const box = document.getElementById('w90-balloon');
+        if (!box) return;
+        box.innerText = msg;
+        box.style.display = 'block';
+        clearTimeout(box._t);
+        box._t = setTimeout(() => { box.style.display = 'none'; }, 4800);
+    }
+
+    /* ----------------------------------------------------------------------
+       2. RETRO 8-BIT CHIPTUNE SOUND ENGINE
        ---------------------------------------------------------------------- */
     function initW90Audio() {
         if (!w90AudioCtx) {
@@ -56,7 +103,7 @@ const WARTUNG_AKTIV = true;
     }
 
     /* ----------------------------------------------------------------------
-       2. LOGIN-HOOK (ORIGINAL FLOW & FIREBASE TRACKING BLEIBEN 100% ERHALTEN)
+       3. LOGIN-HOOK (ORIGINAL FLOW & FIREBASE TRACKING BLEIBEN 100% ERHALTEN)
        ---------------------------------------------------------------------- */
     window.checkAccess = function () {
         const nameEl = document.getElementById('visitorName');
@@ -95,7 +142,7 @@ const WARTUNG_AKTIV = true;
     };
 
     /* ----------------------------------------------------------------------
-       3. RETRO WINDOWS 1990 CSS & HTML INJEKTION
+       4. RETRO WINDOWS 1990 CSS & HTML INJEKTION
        ---------------------------------------------------------------------- */
     function injectRetroStyles() {
         if (document.getElementById('w90-styles')) return;
@@ -113,6 +160,7 @@ const WARTUNG_AKTIV = true;
                 color: #000;
                 background: #000;
             }
+            #w90-root * { box-sizing: border-box; }
 
             /* DOS BOOT SCREEN */
             #w90-boot {
@@ -151,8 +199,8 @@ const WARTUNG_AKTIV = true;
                 inset: 0;
                 background: repeating-linear-gradient(
                     0deg,
-                    rgba(0, 0, 0, 0.13) 0px,
-                    rgba(0, 0, 0, 0.13) 1px,
+                    rgba(0, 0, 0, 0.12) 0px,
+                    rgba(0, 0, 0, 0.12) 1px,
                     transparent 1px,
                     transparent 3px
                 );
@@ -160,37 +208,37 @@ const WARTUNG_AKTIV = true;
                 z-index: 200090;
             }
 
-            /* DESKTOP ICONS */
-            .w90-icons-col {
+            /* DESKTOP ICONS (2 SPALTEN LINKS) */
+            .w90-icons-grid {
                 position: absolute;
-                top: 14px;
-                left: 14px;
-                display: flex;
-                flex-direction: column;
-                gap: 14px;
+                top: 12px;
+                left: 12px;
+                display: grid;
+                grid-template-columns: repeat(2, 82px);
+                gap: 10px 6px;
                 z-index: 2;
             }
             .w90-icon {
-                width: 78px;
+                width: 82px;
                 display: flex;
                 flex-direction: column;
                 align-items: center;
                 text-align: center;
                 cursor: pointer;
-                padding: 5px 4px;
+                padding: 5px 3px;
                 border: 1px dotted transparent;
                 color: #fff;
                 text-shadow: 1px 1px 0 #000;
-                font-size: 11.5px;
+                font-size: 11px;
                 line-height: 1.2;
             }
             .w90-icon:hover, .w90-icon:active {
-                background: rgba(0, 0, 128, 0.55);
+                background: rgba(0, 0, 128, 0.58);
                 border-color: #ffff00;
             }
             .w90-icon-img {
-                font-size: 30px;
-                margin-bottom: 4px;
+                font-size: 28px;
+                margin-bottom: 3px;
                 filter: drop-shadow(2px 2px 0 rgba(0,0,0,0.45));
             }
 
@@ -206,10 +254,9 @@ const WARTUNG_AKTIV = true;
                 display: flex;
                 flex-direction: column;
                 max-width: 96vw;
-                max-height: calc(100vh - 54px);
+                max-height: calc(100vh - 52px);
                 z-index: 10;
             }
-            .w90-window.active-win { z-index: 20; }
 
             .w90-titlebar {
                 background: linear-gradient(90deg, #000080 0%, #1084d0 100%);
@@ -223,6 +270,7 @@ const WARTUNG_AKTIV = true;
                 letter-spacing: 0.2px;
                 cursor: move;
                 gap: 10px;
+                flex-shrink: 0;
             }
             .w90-title-text {
                 display: flex;
@@ -264,18 +312,21 @@ const WARTUNG_AKTIV = true;
 
             .w90-menubar {
                 display: flex;
-                gap: 12px;
+                gap: 10px;
                 padding: 3px 8px;
                 border-bottom: 1px solid #808080;
                 font-size: 12px;
                 background: #c0c0c0;
+                flex-wrap: wrap;
+                flex-shrink: 0;
             }
-            .w90-menubar span { cursor: pointer; }
+            .w90-menubar span { cursor: pointer; padding: 1px 4px; }
             .w90-menubar span:hover { background: #000080; color: #fff; }
 
             .w90-body {
-                padding: 16px;
+                padding: 14px;
                 overflow-y: auto;
+                flex: 1;
             }
 
             /* 3D RETRO BUTTONS */
@@ -287,9 +338,9 @@ const WARTUNG_AKTIV = true;
                 border-right: 2px solid #404040;
                 border-bottom: 2px solid #404040;
                 box-shadow: inset -1px -1px 0 #808080;
-                padding: 7px 14px;
+                padding: 6px 12px;
                 font-family: inherit;
-                font-size: 12.5px;
+                font-size: 12px;
                 font-weight: bold;
                 cursor: pointer;
                 display: inline-flex;
@@ -303,8 +354,6 @@ const WARTUNG_AKTIV = true;
                 border-right: 2px solid #ffffff;
                 border-bottom: 2px solid #ffffff;
                 box-shadow: none;
-                padding-top: 8px;
-                padding-bottom: 6px;
             }
             .w90-btn:focus { outline: 1px dotted #000; outline-offset: -4px; }
 
@@ -315,17 +364,17 @@ const WARTUNG_AKTIV = true;
                 border-left: 2px solid #808080;
                 border-right: 2px solid #ffffff;
                 border-bottom: 2px solid #ffffff;
-                padding: 12px;
+                padding: 10px;
             }
             .w90-progress-wrap {
-                height: 20px;
+                height: 19px;
                 background: #fff;
                 border-top: 2px solid #808080;
                 border-left: 2px solid #808080;
                 border-right: 2px solid #fff;
                 border-bottom: 2px solid #fff;
                 padding: 2px;
-                margin: 10px 0 6px 0;
+                margin: 8px 0 6px 0;
                 overflow: hidden;
             }
             .w90-progress-fill {
@@ -347,43 +396,35 @@ const WARTUNG_AKTIV = true;
                 100% { width: 14%; }
             }
 
-            /* WARTUNG HAUPTFENSTER LAYOUT */
+            /* WARTUNG HAUPTFENSTER */
             #w90-main-win {
-                width: 540px;
+                width: 550px;
                 top: 50%;
                 left: 50%;
-                transform: translate(-50%, -54%);
+                transform: translate(-50%, -53%);
+                z-index: 25;
             }
             .w90-alert-row {
                 display: flex;
-                gap: 16px;
+                gap: 14px;
                 align-items: flex-start;
-                margin-bottom: 14px;
+                margin-bottom: 12px;
             }
-            .w90-big-icon {
-                font-size: 46px;
-                line-height: 1;
-                flex-shrink: 0;
-            }
-            .w90-maint-title {
-                margin: 0 0 6px 0;
-                font-size: 18px;
-                font-weight: 900;
-                color: #000080;
-            }
+            .w90-big-icon { font-size: 44px; line-height: 1; flex-shrink: 0; }
+            .w90-maint-title { margin: 0 0 5px 0; font-size: 17.5px; font-weight: 900; color: #000080; }
             .w90-game-grid {
                 display: grid;
                 grid-template-columns: repeat(3, 1fr);
                 gap: 8px;
-                margin-top: 10px;
+                margin-top: 9px;
             }
             .w90-game-card {
                 flex-direction: column;
-                padding: 12px 6px;
+                padding: 10px 6px;
                 text-align: center;
                 line-height: 1.25;
             }
-            .w90-game-card .g-ico { font-size: 26px; margin-bottom: 2px; }
+            .w90-game-card .g-ico { font-size: 24px; margin-bottom: 2px; }
             .w90-game-card small { font-weight: normal; font-size: 10.5px; color: #333; }
 
             .w90-statusbar {
@@ -393,6 +434,7 @@ const WARTUNG_AKTIV = true;
                 background: #c0c0c0;
                 border-top: 1px solid #808080;
                 font-size: 11px;
+                flex-shrink: 0;
             }
             .w90-status-cell {
                 border-top: 1px solid #808080;
@@ -406,23 +448,207 @@ const WARTUNG_AKTIV = true;
                 text-overflow: ellipsis;
             }
 
-            /* GAME & NOTEPAD FENSTER */
-            #w90-game-win {
-                width: 400px;
-                top: 50%;
-                left: 50%;
-                transform: translate(-50%, -53%);
-                display: none;
+            /* ALLE PROGRAMM-FENSTER */
+            #w90-game-win { width: 400px; top: 50%; left: 50%; transform: translate(-50%, -53%); display: none; }
+            #w90-notepad-win { width: 430px; top: 46%; left: 52%; transform: translate(-50%, -50%); display: none; }
+            #w90-word-win { width: 640px; top: 48%; left: 50%; transform: translate(-50%, -50%); display: none; }
+            #w90-trash-win { width: 560px; top: 48%; left: 50%; transform: translate(-50%, -50%); display: none; }
+            #w90-viewer-win { width: 520px; top: 48%; left: 52%; transform: translate(-50%, -50%); display: none; }
+            #w90-dos-win { width: 540px; top: 48%; left: 50%; transform: translate(-50%, -50%); display: none; }
+            #w90-calc-win { width: 280px; top: 46%; left: 54%; transform: translate(-50%, -50%); display: none; }
+
+            /* BAMBUS WORD 2.0 */
+            .word-toolbar {
+                display: flex;
+                align-items: center;
+                gap: 5px;
+                padding: 5px 8px;
+                background: #c0c0c0;
+                border-bottom: 1px solid #808080;
+                flex-wrap: wrap;
+                flex-shrink: 0;
             }
-            #w90-notepad-win {
-                width: 420px;
-                top: 45%;
-                left: 52%;
-                transform: translate(-50%, -50%);
+            .word-select {
+                background: #fff;
+                border: 2px inset #808080;
+                font-size: 11.5px;
+                padding: 2px 4px;
+                font-family: inherit;
+            }
+            .word-ruler {
+                background: #dfdfdf;
+                border-bottom: 1px solid #808080;
+                font-family: "Courier New", monospace;
+                font-size: 10px;
+                color: #404040;
+                padding: 2px 14px;
+                letter-spacing: 3px;
+                overflow: hidden;
+                white-space: nowrap;
+                flex-shrink: 0;
+            }
+            .word-page-wrap {
+                background: #808080;
+                padding: 14px;
+                overflow-y: auto;
+                max-height: 55vh;
+            }
+            .word-page {
+                background: #ffffff;
+                color: #111;
+                padding: 22px 26px;
+                box-shadow: 4px 4px 0 rgba(0,0,0,0.45);
+                font-family: "Times New Roman", Times, Georgia, serif;
+                font-size: 14.5px;
+                line-height: 1.5;
+                user-select: text;
+                outline: none;
+            }
+            .word-stamp {
+                display: inline-block;
+                border: 2px solid #b91c1c;
+                color: #b91c1c;
+                font-family: "Courier New", monospace;
+                font-weight: 900;
+                font-size: 12px;
+                padding: 2px 8px;
+                transform: rotate(-3deg);
+                margin-bottom: 8px;
+            }
+            .word-clippy {
                 display: none;
+                background: #ffffcc;
+                border: 2px solid #000;
+                border-radius: 8px;
+                padding: 10px;
+                margin-top: 10px;
+                font-family: "MS Sans Serif", Arial, sans-serif;
+                font-size: 12px;
+                box-shadow: 3px 3px 0 rgba(0,0,0,0.3);
             }
 
-            /* MINESWEEPER SPEZIAL-STYLES */
+            /* PAPIERKORB EXPLORER */
+            .trash-table {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 12px;
+            }
+            .trash-table th {
+                text-align: left;
+                background: #c0c0c0;
+                border-top: 1px solid #fff;
+                border-left: 1px solid #fff;
+                border-right: 1px solid #808080;
+                border-bottom: 1px solid #808080;
+                padding: 4px 6px;
+                font-weight: bold;
+            }
+            .trash-table td {
+                padding: 6px 6px;
+                border-bottom: 1px dotted #d0d0d0;
+                cursor: pointer;
+            }
+            .trash-table tr.trash-row:hover {
+                background: #000080;
+                color: #ffffff;
+            }
+
+            /* BILD-VIEWER */
+            .viewer-frame {
+                background: #111;
+                border: 2px inset #808080;
+                min-height: 240px;
+                max-height: 52vh;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                overflow: hidden;
+                position: relative;
+            }
+            .viewer-frame img {
+                max-width: 100%;
+                max-height: 50vh;
+                display: block;
+                object-fit: contain;
+            }
+            .viewer-stamp {
+                position: absolute;
+                top: 10px;
+                right: 10px;
+                background: rgba(185, 28, 28, 0.88);
+                color: #fff;
+                font-family: "Courier New", monospace;
+                font-size: 11px;
+                font-weight: 900;
+                padding: 3px 8px;
+                border: 1.5px solid #fff;
+                transform: rotate(4deg);
+                pointer-events: none;
+            }
+
+            /* MS-DOS KONSOLE */
+            .dos-screen {
+                background: #000;
+                color: #c0c0c0;
+                font-family: "Courier New", Courier, monospace;
+                font-size: 13px;
+                line-height: 1.45;
+                height: 260px;
+                overflow-y: auto;
+                padding: 10px;
+                border: 2px inset #808080;
+                user-select: text;
+            }
+            .dos-screen.matrix-green { color: #00ff41; }
+            .dos-input-row {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                margin-top: 6px;
+                background: #000;
+                padding: 5px 8px;
+                border: 2px inset #808080;
+                font-family: "Courier New", monospace;
+                color: #c0c0c0;
+            }
+            .dos-input-row input {
+                flex: 1;
+                background: transparent;
+                border: none;
+                outline: none;
+                color: inherit;
+                font-family: inherit;
+                font-size: 13px;
+                font-weight: bold;
+            }
+
+            /* LOHN-RECHNER 90 */
+            .calc-display {
+                background: #fff;
+                border: 2px inset #808080;
+                font-family: "Courier New", monospace;
+                font-size: 22px;
+                font-weight: 900;
+                text-align: right;
+                padding: 6px 8px;
+                margin-bottom: 8px;
+                overflow: hidden;
+            }
+            .calc-grid {
+                display: grid;
+                grid-template-columns: repeat(4, 1fr);
+                gap: 5px;
+            }
+            .calc-btn { padding: 8px 4px; font-size: 13px; }
+            .calc-lohn-btn {
+                grid-column: span 4;
+                background: #b91c1c;
+                color: #ffff00;
+                margin-top: 4px;
+                padding: 8px;
+            }
+
+            /* MINESWEEPER */
             .ms-hud {
                 display: flex;
                 justify-content: space-between;
@@ -450,7 +676,6 @@ const WARTUNG_AKTIV = true;
             .ms-grid {
                 display: grid;
                 grid-template-columns: repeat(9, 1fr);
-                gap: 0;
                 border-top: 3px solid #808080;
                 border-left: 3px solid #808080;
                 border-right: 3px solid #fff;
@@ -474,13 +699,8 @@ const WARTUNG_AKTIV = true;
                 font-size: 15px;
                 cursor: pointer;
                 padding: 0;
-                box-sizing: border-box;
             }
-            .ms-cell.open {
-                border: 1px solid #808080;
-                background: #bdbdbd;
-                cursor: default;
-            }
+            .ms-cell.open { border: 1px solid #808080; background: #bdbdbd; cursor: default; }
             .ms-cell.boom { background: #ff0000; }
 
             /* SNAKE & BREAKOUT CANVAS */
@@ -503,6 +723,25 @@ const WARTUNG_AKTIV = true;
                 margin-top: 10px;
             }
 
+            /* RETRO BALLOON BENACHRICHTIGUNG */
+            #w90-balloon {
+                position: fixed;
+                bottom: 44px;
+                right: 12px;
+                max-width: 320px;
+                background: #ffffe1;
+                color: #000;
+                border: 2px solid #000;
+                box-shadow: 4px 4px 0 rgba(0,0,0,0.4);
+                padding: 10px 12px;
+                font-size: 12px;
+                font-weight: bold;
+                line-height: 1.4;
+                white-space: pre-line;
+                display: none;
+                z-index: 200080;
+            }
+
             /* TASKLEISTE & STARTMENÜ */
             #w90-taskbar {
                 position: fixed;
@@ -522,7 +761,7 @@ const WARTUNG_AKTIV = true;
             .w90-task-left {
                 display: flex;
                 align-items: center;
-                gap: 6px;
+                gap: 5px;
                 overflow: hidden;
             }
             .w90-start-btn {
@@ -530,12 +769,13 @@ const WARTUNG_AKTIV = true;
                 height: 28px;
                 font-weight: 900;
                 font-size: 13px;
+                flex-shrink: 0;
             }
             .w90-task-tab {
                 height: 26px;
-                padding: 0 10px;
-                font-size: 12px;
-                max-width: 170px;
+                padding: 0 9px;
+                font-size: 11.5px;
+                max-width: 155px;
                 overflow: hidden;
                 text-overflow: ellipsis;
                 white-space: nowrap;
@@ -554,22 +794,20 @@ const WARTUNG_AKTIV = true;
                 font-weight: bold;
                 flex-shrink: 0;
             }
-            .w90-tray-btn {
-                cursor: pointer;
-                font-size: 14px;
-            }
+            .w90-tray-btn { cursor: pointer; font-size: 14px; }
 
             #w90-startmenu {
                 position: fixed;
                 bottom: 36px;
                 left: 4px;
-                width: 240px;
+                width: 260px;
+                max-height: calc(100vh - 50px);
                 background: #c0c0c0;
                 border-top: 2px solid #fff;
                 border-left: 2px solid #fff;
                 border-right: 2px solid #404040;
                 border-bottom: 2px solid #404040;
-                box-shadow: 4px 4px 0 rgba(0,0,0,0.4);
+                box-shadow: 4px 4px 0 rgba(0,0,0,0.45);
                 display: none;
                 z-index: 200045;
             }
@@ -585,24 +823,23 @@ const WARTUNG_AKTIV = true;
                 letter-spacing: 2px;
                 padding: 10px 4px;
                 text-align: left;
+                flex-shrink: 0;
             }
             .w90-start-items {
                 flex: 1;
                 padding: 4px 2px;
+                overflow-y: auto;
             }
             .w90-start-item {
-                padding: 7px 10px;
+                padding: 6px 10px;
                 display: flex;
                 align-items: center;
                 gap: 8px;
                 cursor: pointer;
-                font-size: 12.5px;
+                font-size: 12px;
                 font-weight: bold;
             }
-            .w90-start-item:hover {
-                background: #000080;
-                color: #ffffff;
-            }
+            .w90-start-item:hover { background: #000080; color: #ffffff; }
             .w90-start-sep {
                 height: 1px;
                 background: #808080;
@@ -626,11 +863,7 @@ const WARTUNG_AKTIV = true;
                 text-align: left;
                 cursor: pointer;
             }
-            #w90-bsod .bsod-box {
-                max-width: 640px;
-                line-height: 1.65;
-                font-size: 15px;
-            }
+            #w90-bsod .bsod-box { max-width: 640px; line-height: 1.65; font-size: 15px; }
             .bsod-badge {
                 background: #aaaaaa;
                 color: #0000aa;
@@ -640,12 +873,13 @@ const WARTUNG_AKTIV = true;
                 margin-bottom: 18px;
             }
 
-            @media (max-width: 640px) {
-                .w90-icons-col { display: none; }
+            @media (max-width: 680px) {
+                .w90-icons-grid { grid-template-columns: repeat(3, 1fr); width: calc(100vw - 24px); }
                 .w90-game-grid { grid-template-columns: 1fr; }
-                .w90-game-card { flex-direction: row; justify-content: flex-start; text-align: left; padding: 9px 12px; }
+                .w90-game-card { flex-direction: row; justify-content: flex-start; text-align: left; padding: 8px 12px; }
                 .w90-alert-row { flex-direction: column; align-items: center; text-align: center; gap: 8px; }
                 .w90-task-tab { display: none; }
+                .trash-table th:nth-child(2), .trash-table td:nth-child(2) { display: none; }
             }
         `;
         document.head.appendChild(style);
@@ -666,10 +900,14 @@ const WARTUNG_AKTIV = true;
             <div id="w90-desktop" class="crt">
 
                 <!-- DESKTOP SYMBOLE -->
-                <div class="w90-icons-col">
+                <div class="w90-icons-grid">
                     <div class="w90-icon" id="ico-maint">
                         <div class="w90-icon-img">⚠️</div>
                         <div>Wartung.exe</div>
+                    </div>
+                    <div class="w90-icon" id="ico-word">
+                        <div class="w90-icon-img">📘</div>
+                        <div>Word_90.doc</div>
                     </div>
                     <div class="w90-icon" id="ico-snake">
                         <div class="w90-icon-img">🐍</div>
@@ -683,28 +921,37 @@ const WARTUNG_AKTIV = true;
                         <div class="w90-icon-img">🧱</div>
                         <div>Breakout.exe</div>
                     </div>
+                    <div class="w90-icon" id="ico-dos">
+                        <div class="w90-icon-img">💻</div>
+                        <div>MS-DOS.exe</div>
+                    </div>
+                    <div class="w90-icon" id="ico-calc">
+                        <div class="w90-icon-img">🧮</div>
+                        <div>Lohn_Rechner</div>
+                    </div>
                     <div class="w90-icon" id="ico-note">
                         <div class="w90-icon-img">📄</div>
                         <div>Liesmich.txt</div>
                     </div>
                     <div class="w90-icon" id="ico-trash">
                         <div class="w90-icon-img">🗑️</div>
-                        <div>Papierkorb</div>
+                        <div>Papierkorb (7)</div>
                     </div>
                 </div>
 
                 <!-- HAUPT-WARTUNGSFENSTER -->
-                <div class="w90-window active-win" id="w90-main-win">
+                <div class="w90-window" id="w90-main-win">
                     <div class="w90-titlebar" data-drag="w90-main-win">
                         <span class="w90-title-text">⚠️ BAMBUS NEWS 90 – Systemwartung.exe</span>
                         <div class="w90-win-btns">
-                            <button class="w90-win-btn" id="btn-min-maint" title="Minimieren">_</button>
+                            <button class="w90-win-btn" id="btn-min-maint" title="Minimieren (Desktop zeigen)">_</button>
                             <button class="w90-win-btn" id="btn-bsod-x" title="Schliessen">X</button>
                         </div>
                     </div>
                     <div class="w90-menubar">
                         <span id="menu-datei"><u>D</u>atei</span>
                         <span id="menu-spiele"><u>S</u>piele</span>
+                        <span id="menu-programme"><u>P</u>rogramme</span>
                         <span id="menu-hilfe"><u>H</u>ilfe</span>
                     </div>
                     <div class="w90-body">
@@ -732,8 +979,8 @@ const WARTUNG_AKTIV = true;
                             </div>
                         </div>
 
-                        <div style="margin-top:14px; font-weight:bold; font-size:12.5px;">
-                            🕹️ Wähle ein Retro-Spiel, um die Wartezeit zu überbrücken:
+                        <div style="margin-top:12px; font-weight:bold; font-size:12.5px;">
+                            🕹️ Wähle ein Retro-Spiel, um fortzufahren:
                         </div>
 
                         <div class="w90-game-grid">
@@ -750,11 +997,179 @@ const WARTUNG_AKTIV = true;
                                 <span>BREAKOUT<br><small>Arcade-Ziegel</small></span>
                             </button>
                         </div>
+
+                        <div style="margin-top:11px; padding:7px 9px; background:#ffffe1; border:1px solid #808080; font-size:11.5px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <span>🕵️‍♂️ <b>Tipp:</b> Im System sind alte Akten & 6 Easter Eggs versteckt (Startmenü / Desktop)!</span>
+                            <button class="w90-btn" id="btn-show-desktop" style="padding:3px 8px; font-size:11px;">🖥️ Desktop zeigen</button>
+                        </div>
                     </div>
                     <div class="w90-statusbar">
-                        <div class="w90-status-cell">Benutzer: <b id="w90-status-user">---</b></div>
-                        <div class="w90-status-cell">640 KB RAM frei</div>
-                        <div class="w90-status-cell">BAMBUS-OS v1.90</div>
+                        <div class="w90-status-cell">User: <b id="w90-status-user">---</b></div>
+                        <div class="w90-status-cell" id="w90-ram-cell" style="cursor:pointer;" title="Klicken für RAM-Check">640 KB RAM frei</div>
+                        <div class="w90-status-cell" id="w90-egg-status">🥚 Easter Eggs: 0/6</div>
+                    </div>
+                </div>
+
+                <!-- PROGRAMM 1: BAMBUS WORD 2.0 (INTERNE SCHADENSMELDUNG) -->
+                <div class="w90-window" id="w90-word-win">
+                    <div class="w90-titlebar" data-drag="w90-word-win">
+                        <span class="w90-title-text">📘 BambusWord 2.0 – [Schadensmeldung_1994.doc]</span>
+                        <div class="w90-win-btns">
+                            <button class="w90-win-btn" id="btn-close-word">X</button>
+                        </div>
+                    </div>
+                    <div class="w90-menubar">
+                        <span id="word-save"><u>D</u>atei speichern</span>
+                        <span id="word-print"><u>D</u>rucken</span>
+                        <span id="word-clippy-btn"><u>H</u>ilfe (Klämmerli)</span>
+                    </div>
+                    <div class="word-toolbar">
+                        <select class="word-select" disabled><option>Times New Roman</option></select>
+                        <select class="word-select" disabled><option>12</option></select>
+                        <button class="w90-btn" style="padding:2px 7px;" onclick="document.execCommand('bold')"><b>F</b></button>
+                        <button class="w90-btn" style="padding:2px 7px;" onclick="document.execCommand('italic')"><i>K</i></button>
+                        <button class="w90-btn" style="padding:2px 7px;" onclick="document.execCommand('underline')"><u>U</u></button>
+                        <button class="w90-btn" style="padding:2px 8px;" id="word-print-ico">🖨️ Drucken</button>
+                        <button class="w90-btn" style="padding:2px 8px;" id="word-clippy-ico">📎 Assistent</button>
+                    </div>
+                    <div class="word-ruler">1····|····2····|····3····|····4····|····5····|····6····|····7</div>
+                    <div class="word-page-wrap">
+                        <div class="word-page" id="word-doc-content" contenteditable="true">
+                            <div class="word-stamp">INTERNE MITTEILUNG • VERTRAULICH</div>
+                            <div style="text-align:right; font-size:12.5px; color:#444;">Altdorf, den 14. März 1994</div>
+                            <h3 style="margin:6px 0 10px 0; text-decoration:underline; font-size:16px;">
+                                BETRIFFT: Ungeklärter Vorfall / Bagatellschaden an Dienstfahrzeug «UR-9012»
+                            </h3>
+                            <p style="margin:0 0 8px 0;"><b>An:</b> Kommando / Fahrzeugpark-Verwaltung<br><b>Von:</b> Nachtschicht-Patrouille (Name aus Datenschutzgründen geschwärzt)</p>
+                            <p style="margin:0 0 8px 0;">Geschätzte Vorgesetzte,</p>
+                            <p style="margin:0 0 8px 0;">
+                                hiermit melde ich pflichtbewusst eine minimale, rein kosmetische Verformung an der vorderen Stossstange, dem rechten Kotflügel sowie dem Unterboden unseres neuen Einsatzfahrzeugs.
+                            </p>
+                            <p style="margin:0 0 8px 0;">
+                                <b>Sachverhalt:</b> Beim absolut vorschriftsgemässen Rückwärts-Manövrieren beim Seerestaurant (Geschwindigkeit max. 2 km/h, eher rückwärts stehend) tauchte völlig unvermittelt ein massiver Betonpfosten auf. Dieser war weder beleuchtet noch trug er eine Warnweste und befand sich nachweislich in einem heimtückischen toten Winkel. Es besteht der dringende Verdacht, dass der Pfosten erst nach Beginn des Parkmanövers mutwillig in die Fahrspur gesprungen ist.
+                            </p>
+                            <p style="margin:0 0 8px 0;">
+                                Dass daraufhin sämtliche vier Räder des Streifenwagens rund 30 cm frei in der Luft schwebten, ist einzig und allein auf die hervorragende Gewichtsverteilung des Fahrzeugs sowie die damalige Schwerkraft-Anomalie am Urnersee zurückzuführen.
+                            </p>
+                            <p style="margin:0 0 8px 0;">
+                                <b>Zeugen:</b> 14 applaudierende Gäste auf der Restaurant-Terrasse sowie der legendäre <b>Polizist XY</b> (war rein zufällig gerade beim Kaffeeholen und hat offiziell «nichts gesehen»).
+                            </p>
+                            <p style="margin:0 0 10px 0;">
+                                <b>Beurteilung:</b><br>
+                                [X] Höhere Gewalt / aggressiver Betonpfosten<br>
+                                [ ] Fahrfehler (kategorisch ausgeschlossen)
+                            </p>
+                            <p style="margin:0;">Mit kameradschaftlichen Grüssen,<br><i>Die völlig unschuldige Patrouille</i></p>
+                        </div>
+
+                        <!-- RETRO BÜROKLAMMER ASSISTENT -->
+                        <div class="word-clippy" id="word-clippy-box">
+                            <div style="display:flex; gap:10px; align-items:flex-start;">
+                                <div style="font-size:32px; line-height:1;">📎🐼</div>
+                                <div>
+                                    <b>Bambus-Klämmerli fragt:</b><br>
+                                    «Es sieht so aus, als würdest du einen Blechschaden elegant vertuschen wollen! Soll ich dir noch eine professionelle Ausrede anhängen?»
+                                    <div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap;">
+                                        <button class="w90-btn" id="btn-clippy-add">✅ Ja, Ausrede einfügen!</button>
+                                        <button class="w90-btn" id="btn-clippy-close">Nein, danke</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="w90-statusbar">
+                        <div class="w90-status-cell">Seite 1  Abs 1  1/1</div>
+                        <div class="w90-status-cell">Tipp: Du kannst im Dokument direkt mitschreiben!</div>
+                    </div>
+                </div>
+
+                <!-- PROGRAMM 2: PAPIERKORB (MIT DEINEN 6 VERSTECKTEN BILDERN) -->
+                <div class="w90-window" id="w90-trash-win">
+                    <div class="w90-titlebar" data-drag="w90-trash-win">
+                        <span class="w90-title-text">🗑️ Papierkorb – C:\\RECYCLED\\</span>
+                        <div class="w90-win-btns">
+                            <button class="w90-win-btn" id="btn-close-trash">X</button>
+                        </div>
+                    </div>
+                    <div class="w90-menubar">
+                        <span id="trash-empty-btn"><u>P</u>apierkorb leeren</span>
+                        <span id="trash-restore-all"><u>A</u>lle wiederherstellen</span>
+                    </div>
+                    <div class="w90-body" style="padding:10px;">
+                        <div style="font-size:12px; margin-bottom:8px;">
+                            📂 Klicke auf eine gelöschte Datei, um die streng geheime Vorschau zu öffnen:
+                        </div>
+                        <div class="w90-inset" style="padding:0; max-height:270px; overflow-y:auto;">
+                            <table class="trash-table">
+                                <thead>
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>Ursprungsort</th>
+                                        <th>Grösse</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="w90-trash-list"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="w90-statusbar">
+                        <div class="w90-status-cell">7 gelöschte Objekte</div>
+                        <div class="w90-status-cell">2.66 MB (Streng Geheim)</div>
+                    </div>
+                </div>
+
+                <!-- PROGRAMM 3: BAMBUS BILDBETRACHTER 1.0 (FÜR DIE PAPIERKORB-FOTOS) -->
+                <div class="w90-window" id="w90-viewer-win">
+                    <div class="w90-titlebar" data-drag="w90-viewer-win">
+                        <span class="w90-title-text" id="viewer-title">🖼️ Bildbetrachter 1.0</span>
+                        <div class="w90-win-btns">
+                            <button class="w90-win-btn" id="btn-close-viewer">X</button>
+                        </div>
+                    </div>
+                    <div class="w90-body" style="padding:10px;">
+                        <div class="viewer-frame">
+                            <img id="viewer-img" src="" alt="Geheimes Beweisfoto">
+                            <div class="viewer-stamp">GELÖSCHT / AKTE</div>
+                        </div>
+                        <div id="viewer-caption" style="margin-top:8px; font-family:'Courier New',monospace; font-size:12px; background:#ffffe1; border:1px solid #808080; padding:6px 8px;"></div>
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; gap:6px; flex-wrap:wrap;">
+                            <button class="w90-btn" id="viewer-prev">◄ Vorheriges</button>
+                            <button class="w90-btn" id="viewer-restore">♻️ Wiederherstellen</button>
+                            <button class="w90-btn" id="viewer-next">Nächstes ►</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PROGRAMM 4: MS-DOS EINGABEAUFFORDERUNG -->
+                <div class="w90-window" id="w90-dos-win">
+                    <div class="w90-titlebar" data-drag="w90-dos-win">
+                        <span class="w90-title-text">💻 MS-DOS Eingabeaufforderung – COMMAND.COM</span>
+                        <div class="w90-win-btns">
+                            <button class="w90-win-btn" id="btn-close-dos">X</button>
+                        </div>
+                    </div>
+                    <div class="w90-body" style="padding:10px;">
+                        <div class="dos-screen" id="dos-output"></div>
+                        <div class="dos-input-row">
+                            <span>C:\\BAMBUS&gt;</span>
+                            <input type="text" id="dos-input" placeholder="Tippe 'help' und Enter..." autocomplete="off">
+                            <button class="w90-btn" id="dos-send" style="padding:2px 8px;">Enter</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PROGRAMM 5: LOHN-RECHNER 90 -->
+                <div class="w90-window" id="w90-calc-win">
+                    <div class="w90-titlebar" data-drag="w90-calc-win">
+                        <span class="w90-title-text">🧮 Lohn-Rechner 90</span>
+                        <div class="w90-win-btns">
+                            <button class="w90-win-btn" id="btn-close-calc">X</button>
+                        </div>
+                    </div>
+                    <div class="w90-body" style="padding:10px;">
+                        <div class="calc-display" id="calc-disp">0</div>
+                        <div id="calc-note" style="font-size:11px; color:#000080; min-height:15px; margin-bottom:6px; font-weight:bold;">Bereit für Budget-Berechnung</div>
+                        <div class="calc-grid" id="calc-grid"></div>
                     </div>
                 </div>
 
@@ -778,14 +1193,19 @@ const WARTUNG_AKTIV = true;
                         </div>
                     </div>
                     <div class="w90-body" style="padding:8px;">
-                        <div class="w90-inset" style="font-family:'Courier New',monospace; font-size:12.5px; line-height:1.55; max-height:240px; overflow-y:auto;">
+                        <div class="w90-inset" style="font-family:'Courier New',monospace; font-size:12px; line-height:1.55; max-height:260px; overflow-y:auto;">
                             === BAMBUS NEWS WARTUNGS-PROTOKOLL ===<br><br>
-                            Datum: Vorübergehend offline<br>
-                            Grund: Kurze Pause & System-Upgrade<br><br>
-                            - Artikel-Archiv: Sicher im Tresor<br>
-                            - Polizist XY: Weiterhin unauffindbar<br>
-                            - Sofortmassnahmen: Geplant für 2030<br><br>
-                            Tipp: Knack den Highscore in Snake '90 oder räum das Minenfeld in Minesweeper ab. Wir sind bald zurück! 🎋
+                            Status: Vorübergehend wegen Wartung geschlossen<br>
+                            Artikel-Archiv: Sicher im Tresor<br>
+                            Polizist XY: Weiterhin unauffindbar<br>
+                            Sofortmassnahmen: Geplant für 2030<br><br>
+                            --- GEHEIME HINWEISE (6 EASTER EGGS) ---<br>
+                            1. Schau mal ganz genau in den Papierkorb...<br>
+                            2. Lies die alte Schadensmeldung in Word &amp; ruf Klämmerli!<br>
+                            3. Öffne MS-DOS und tippe 'help' ein.<br>
+                            4. Rechne deine Lohnerhöhung im Lohn-Rechner aus.<br>
+                            5. Versuch bloss nicht, das Wartungsfenster mit X zu schliessen!<br>
+                            6. Was passiert, wenn man 5x auf die Uhr unten rechts klickt?
                         </div>
                         <div style="text-align:right; margin-top:8px;">
                             <button class="w90-btn" id="btn-ok-note">OK</button>
@@ -793,17 +1213,25 @@ const WARTUNG_AKTIV = true;
                     </div>
                 </div>
 
+                <!-- BALLOON TOAST -->
+                <div id="w90-balloon"></div>
+
                 <!-- STARTMENÜ -->
                 <div id="w90-startmenu">
                     <div class="w90-start-stripe">BAMBUS 90</div>
                     <div class="w90-start-items">
                         <div class="w90-start-item" id="sm-maint">⚠️ Wartungs-Meldung</div>
                         <div class="w90-start-sep"></div>
+                        <div class="w90-start-item" id="sm-word">📘 BambusWord (Schaden '94)</div>
+                        <div class="w90-start-item" id="sm-trash">🗑️ Papierkorb (6 Fotos!)</div>
+                        <div class="w90-start-item" id="sm-dos">💻 MS-DOS Konsole</div>
+                        <div class="w90-start-item" id="sm-calc">🧮 Lohn-Rechner 90</div>
+                        <div class="w90-start-sep"></div>
                         <div class="w90-start-item" id="sm-snake">🐍 Bambus Snake '90</div>
                         <div class="w90-start-item" id="sm-mine">💣 Rapport-Sweeper</div>
                         <div class="w90-start-item" id="sm-break">🧱 Bambus Breakout</div>
                         <div class="w90-start-sep"></div>
-                        <div class="w90-start-item" id="sm-note">📄 Liesmich.txt</div>
+                        <div class="w90-start-item" id="sm-note">📄 Liesmich.txt (Tipps)</div>
                         <div class="w90-start-item" id="sm-bsod">💥 System abstürzen</div>
                         <div class="w90-start-sep"></div>
                         <div class="w90-start-item" id="sm-logout">🚪 Abmelden / Neustart</div>
@@ -814,13 +1242,15 @@ const WARTUNG_AKTIV = true;
                 <div id="w90-taskbar">
                     <div class="w90-task-left">
                         <button class="w90-btn w90-start-btn" id="w90-start-btn">🪟 Start</button>
-                        <button class="w90-btn w90-task-tab pressed" id="tab-maint">⚠️ Systemwartung.exe</button>
+                        <button class="w90-btn w90-task-tab pressed" id="tab-maint">⚠️ Wartung</button>
+                        <button class="w90-btn w90-task-tab" id="tab-word" style="display:none;">📘 Word '90</button>
+                        <button class="w90-btn w90-task-tab" id="tab-trash" style="display:none;">🗑️ Papierkorb</button>
                         <button class="w90-btn w90-task-tab" id="tab-game" style="display:none;">🕹️ Spiel</button>
                     </div>
                     <div class="w90-tray">
                         <span class="w90-tray-btn" id="w90-crt-toggle" title="CRT-Röhrenmonitor Effekt umschalten">📺</span>
                         <span class="w90-tray-btn" id="w90-snd-toggle" title="8-Bit Sound An/Aus">🔊</span>
-                        <span id="w90-clock">12:00</span>
+                        <span id="w90-clock" style="cursor:pointer;" title="Systemzeit">12:00</span>
                     </div>
                 </div>
             </div>
@@ -831,24 +1261,27 @@ const WARTUNG_AKTIV = true;
                     <div style="text-align:center;"><span class="bsod-badge">BAMBUS-OS 90</span></div>
                     Der schwere Ausnahmefehler <b>0E</b> ist an Adresse <b>0028:C0011E36</b> in der VXD-Datei <b>KAFFEEMASCHINE(01)</b> aufgetreten.<br><br>
                     Die Wartungsarbeiten können nicht einfach mit dem X weggeklickt werden!<br><br>
-                    * Drücke eine beliebige Taste oder tippe auf den Bildschirm, um zur Retro-Spielhalle zurückzukehren.<br>
-                    * Oder trink zuerst einen starken Kaffee im Pausenraum.<br><br>
+                    * Drücke eine beliebige Taste oder tippe auf den Bildschirm, um zur Retro-Oberfläche zurückzukehren.<br>
+                    * Oder schau mal heimlich in den Papierkorb auf dem Desktop...<br><br>
                     <div style="text-align:center; margin-top:20px;">Weiter mit beliebiger Taste oder Klick _</div>
                 </div>
             </div>
         `;
         document.body.appendChild(root);
         bindRetroEvents();
+        buildTrashList();
+        initDosConsole();
+        initCalculator();
+        updateEggBadge();
     }
 
     /* ----------------------------------------------------------------------
-       4. BOOT-SEQUENZ & DESKTOP-STEUERUNG
+       5. BOOT-SEQUENZ & DESKTOP-STEUERUNG
        ---------------------------------------------------------------------- */
     function startRetroMaintenanceSequence() {
         injectRetroStyles();
         buildRetroDOM();
 
-        // Original Login-Overlay ausblenden, Body bleibt gesperrt!
         const loginOv = document.getElementById('login-overlay');
         if (loginOv) loginOv.style.display = 'none';
         document.body.classList.add('locked');
@@ -871,7 +1304,7 @@ const WARTUNG_AKTIV = true;
             setTimeout(() => {
                 bootLog.innerHTML += line + '<br>';
                 play8Bit(240 + idx * 55, 0.04, 'square', 0.025);
-            }, idx * 210);
+            }, idx * 200);
         });
 
         setTimeout(() => {
@@ -880,7 +1313,7 @@ const WARTUNG_AKTIV = true;
             playBootChime();
             startStatusTicker();
             startRetroClock();
-        }, lines.length * 210 + 380);
+        }, lines.length * 200 + 360);
     }
 
     function startStatusTicker() {
@@ -890,7 +1323,7 @@ const WARTUNG_AKTIV = true;
             'Suche nach dem legendären Polizisten XY...',
             'Lade Sofortmassnahmen für das Jahr 2030...',
             'Füttere Wachtmeister Krümel (Hamster)...',
-            'Defragmentiere Flurfunk-Festplatte (99%)...'
+            'Prüfe geheimen Papierkorb auf Beweisfotos...'
         ];
         let i = 0;
         if (statusLoopInterval) clearInterval(statusLoopInterval);
@@ -914,9 +1347,35 @@ const WARTUNG_AKTIV = true;
     }
 
     function bringToFront(winId) {
-        document.querySelectorAll('.w90-window').forEach(w => w.classList.remove('active-win'));
         const el = document.getElementById(winId);
-        if (el) el.classList.add('active-win');
+        if (el) {
+            topZIndex++;
+            el.style.zIndex = topZIndex;
+        }
+    }
+
+    function openWindow(winId, tabId) {
+        closeStartMenu();
+        const el = document.getElementById(winId);
+        if (el) {
+            el.style.display = 'flex';
+            bringToFront(winId);
+        }
+        if (tabId) {
+            const t = document.getElementById(tabId);
+            if (t) t.style.display = 'inline-flex';
+        }
+        play8Bit(540, 0.04);
+    }
+
+    function closeWindow(winId, tabId) {
+        const el = document.getElementById(winId);
+        if (el) el.style.display = 'none';
+        if (tabId) {
+            const t = document.getElementById(tabId);
+            if (t) t.style.display = 'none';
+        }
+        play8Bit(320, 0.04);
     }
 
     function closeStartMenu() {
@@ -928,6 +1387,7 @@ const WARTUNG_AKTIV = true;
         closeStartMenu();
         play8Bit(140, 0.25, 'sawtooth', 0.06);
         document.getElementById('w90-bsod').style.display = 'flex';
+        unlockEgg('bsod', 'Du hast den legendären BAMBUS-Bluescreen ausgelöst!');
     }
 
     function bindRetroEvents() {
@@ -943,41 +1403,130 @@ const WARTUNG_AKTIV = true;
             if (!startMenu.contains(e.target) && e.target !== startBtn) closeStartMenu();
         });
 
-        // Game & Fenster Launcher
-        const openMaint = () => {
-            closeStartMenu();
-            const w = document.getElementById('w90-main-win');
-            w.style.display = 'flex';
-            bringToFront('w90-main-win');
-            play8Bit(480, 0.04);
-        };
-        const openNote = () => {
-            closeStartMenu();
-            const w = document.getElementById('w90-notepad-win');
-            w.style.display = 'flex';
-            bringToFront('w90-notepad-win');
-            play8Bit(560, 0.04);
+        // Klick auf irgendein Fenster holt es nach vorne
+        document.querySelectorAll('.w90-window').forEach(win => {
+            win.addEventListener('mousedown', () => bringToFront(win.id));
+        });
+
+        // Wartung & Desktop
+        document.getElementById('ico-maint').onclick = () => openWindow('w90-main-win');
+        document.getElementById('tab-maint').onclick = () => openWindow('w90-main-win');
+        document.getElementById('sm-maint').onclick = () => openWindow('w90-main-win');
+        document.getElementById('btn-min-maint').onclick = () => closeWindow('w90-main-win');
+        document.getElementById('btn-show-desktop').onclick = () => {
+            closeWindow('w90-main-win');
+            showRetroBalloon('🖥️ Desktop freigelegt! Klick auf die Symbole links oder auf «Start» unten links.');
         };
 
-        document.getElementById('ico-maint').onclick = openMaint;
-        document.getElementById('tab-maint').onclick = openMaint;
-        document.getElementById('sm-maint').onclick = openMaint;
+        // RAM-Statusbar Mini-Gag
+        document.getElementById('w90-ram-cell').onclick = function () {
+            play8Bit(760, 0.06);
+            this.innerText = '1280 KB (Turbo!)';
+            showRetroBalloon('⚡ TURBO-TASTE GEDRÜCKT!\nArbeitsspeicher auf 1280 KB verdoppelt. Reicht jetzt für 2 Kaffeepausen gleichzeitig.');
+        };
 
+        // Uhr Easter Egg (5x klicken)
+        document.getElementById('w90-clock').onclick = () => {
+            clockClickCount++;
+            play8Bit(500 + clockClickCount * 70, 0.04);
+            if (clockClickCount >= 5) {
+                clockClickCount = 0;
+                unlockEgg('clock', 'ZEITSPRUNG NACH 2030! Die angekündigten «Sofortmassnahmen» wurden leider auf 2034 verschoben.');
+            }
+        };
+
+        // BambusWord 2.0
+        const openWord = () => openWindow('w90-word-win', 'tab-word');
+        document.getElementById('ico-word').onclick = openWord;
+        document.getElementById('sm-word').onclick = openWord;
+        document.getElementById('tab-word').onclick = openWord;
+        document.getElementById('menu-programme').onclick = openWord;
+        document.getElementById('btn-close-word').onclick = () => closeWindow('w90-word-win', 'tab-word');
+
+        const printJoke = () => {
+            play8Bit(180, 0.16, 'sawtooth', 0.05);
+            alert('🖨️ DRUCKERFEHLER (LPT1):\n\nNadeldrucker «EPSON FX-80» meldet Papierstau!\nAusserdem wurde das Farbband aus Spargründen erst auf 2030 bewilligt.');
+        };
+        document.getElementById('word-print').onclick = printJoke;
+        document.getElementById('word-print-ico').onclick = printJoke;
+        document.getElementById('word-save').onclick = () => {
+            play8Bit(680, 0.06);
+            showRetroBalloon('💾 Auf 3.5"-Diskette (Laufwerk A:) gespeichert!\n(Keine Sorge, bleibt streng unter uns.)');
+        };
+
+        const toggleClippy = () => {
+            const box = document.getElementById('word-clippy-box');
+            box.style.display = box.style.display === 'block' ? 'none' : 'block';
+            play8Bit(700, 0.05);
+        };
+        document.getElementById('word-clippy-btn').onclick = toggleClippy;
+        document.getElementById('word-clippy-ico').onclick = toggleClippy;
+        document.getElementById('btn-clippy-close').onclick = () => {
+            document.getElementById('word-clippy-box').style.display = 'none';
+        };
+        document.getElementById('btn-clippy-add').onclick = () => {
+            const excuses = [
+                'P.S.: Zudem blendete die tiefstehende Mondschein-Reflektion vom Vierwaldstättersee genau im entscheidenden Moment.',
+                'Nachtrag: Eine freilaufende Bergziege hat kurzzeitig das Lenkrad übernommen.',
+                'Ergänzung: Laut Gutachten von Polizist XY war der Betonpfosten mindestens 15 km/h zu schnell unterwegs.'
+            ];
+            const pick = excuses[Math.floor(Math.random() * excuses.length)];
+            const docEl = document.getElementById('word-doc-content');
+            const p = document.createElement('p');
+            p.style.cssText = 'margin:8px 0 0 0; color:#000080; font-style:italic;';
+            p.innerText = pick;
+            docEl.appendChild(p);
+            document.getElementById('word-clippy-box').style.display = 'none';
+            unlockEgg('word', 'Bambus-Klämmerli hat eine erstklassige Ausrede in die Schadensmeldung geschmuggelt!');
+        };
+
+        // Papierkorb & Bildbetrachter
+        const openTrash = () => openWindow('w90-trash-win', 'tab-trash');
+        document.getElementById('ico-trash').onclick = openTrash;
+        document.getElementById('sm-trash').onclick = openTrash;
+        document.getElementById('tab-trash').onclick = openTrash;
+        document.getElementById('btn-close-trash').onclick = () => closeWindow('w90-trash-win', 'tab-trash');
+        document.getElementById('trash-empty-btn').onclick = () => {
+            play8Bit(190, 0.14, 'sawtooth', 0.05);
+            alert('🚨 ZUGRIFF VERWEIGERT!\n\nBeweismittel dürfen nicht vernichtet werden! Die Akten bleiben schön hier drin.');
+        };
+        document.getElementById('trash-restore-all').onclick = () => {
+            play8Bit(240, 0.1);
+            alert('⚠️ Nicht genügend Speicherplatz auf Laufwerk C: (640 KB voll). Schau dir die Fotos einfach direkt hier an!');
+        };
+
+        document.getElementById('btn-close-viewer').onclick = () => closeWindow('w90-viewer-win');
+        document.getElementById('viewer-prev').onclick = () => showPhotoInViewer((currentPhotoIndex - 1 + TRASH_PHOTOS.length) % TRASH_PHOTOS.length);
+        document.getElementById('viewer-next').onclick = () => showPhotoInViewer((currentPhotoIndex + 1) % TRASH_PHOTOS.length);
+        document.getElementById('viewer-restore').onclick = () => {
+            play8Bit(220, 0.1);
+            alert('🔒 WIEDERHERSTELLUNG GESPERRT!\n\nDieses Foto ist zu brisant für den normalen Desktop und bleibt sicher im Papierkorb.');
+        };
+
+        // MS-DOS Konsole
+        const openDos = () => {
+            openWindow('w90-dos-win');
+            setTimeout(() => { const inp = document.getElementById('dos-input'); if (inp) inp.focus(); }, 50);
+        };
+        document.getElementById('ico-dos').onclick = openDos;
+        document.getElementById('sm-dos').onclick = openDos;
+        document.getElementById('btn-close-dos').onclick = () => closeWindow('w90-dos-win');
+
+        // Lohn-Rechner 90
+        const openCalc = () => openWindow('w90-calc-win');
+        document.getElementById('ico-calc').onclick = openCalc;
+        document.getElementById('sm-calc').onclick = openCalc;
+        document.getElementById('btn-close-calc').onclick = () => closeWindow('w90-calc-win');
+
+        // Liesmich.txt
+        const openNote = () => openWindow('w90-notepad-win');
         document.getElementById('ico-note').onclick = openNote;
         document.getElementById('sm-note').onclick = openNote;
         document.getElementById('menu-hilfe').onclick = openNote;
-        document.getElementById('btn-close-note').onclick = () => document.getElementById('w90-notepad-win').style.display = 'none';
-        document.getElementById('btn-ok-note').onclick = () => document.getElementById('w90-notepad-win').style.display = 'none';
+        document.getElementById('btn-close-note').onclick = () => closeWindow('w90-notepad-win');
+        document.getElementById('btn-ok-note').onclick = () => closeWindow('w90-notepad-win');
 
-        document.getElementById('ico-trash').onclick = () => {
-            play8Bit(220, 0.08);
-            alert('🗑️ PAPIERKORB (2 Dateien):\n\n• Lohnerhoehung_2026.exe (0 KB)\n• Alte_Rapporte_1994.doc (Unlesbar)');
-        };
-
-        document.getElementById('btn-min-maint').onclick = () => {
-            document.getElementById('w90-main-win').style.display = 'none';
-            play8Bit(320, 0.04);
-        };
+        // BSOD & Abmelden
         document.getElementById('btn-bsod-x').onclick = showBSOD;
         document.getElementById('sm-bsod').onclick = showBSOD;
         document.getElementById('menu-datei').onclick = () => {
@@ -1023,13 +1572,9 @@ const WARTUNG_AKTIV = true;
         bindGame('sm-break', 'breakout');
 
         document.getElementById('btn-close-game').onclick = closeRetroGame;
-        document.getElementById('tab-game').onclick = () => {
-            const gw = document.getElementById('w90-game-win');
-            gw.style.display = 'flex';
-            bringToFront('w90-game-win');
-        };
+        document.getElementById('tab-game').onclick = () => openWindow('w90-game-win');
 
-        // Fenster auf Desktop ziehbar machen
+        // Alle Fenster ziehbar machen
         document.querySelectorAll('.w90-titlebar').forEach(bar => {
             bar.addEventListener('mousedown', (e) => {
                 if (e.target.closest('button')) return;
@@ -1059,14 +1604,192 @@ const WARTUNG_AKTIV = true;
         });
     }
 
+    /* ----------------------------------------------------------------------
+       6. PAPIERKORB & GEHEIMER BILDBETRACHTER (DEINE 6 FOTOS)
+       ---------------------------------------------------------------------- */
+    function buildTrashList() {
+        const tbody = document.getElementById('w90-trash-list');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+
+        TRASH_PHOTOS.forEach((item, idx) => {
+            const tr = document.createElement('tr');
+            tr.className = 'trash-row';
+            tr.innerHTML = `
+                <td>🖼️ <b>${item.label}</b></td>
+                <td style="font-family:'Courier New',monospace; font-size:11px;">${item.origin}</td>
+                <td>${item.size}</td>
+            `;
+            tr.onclick = () => showPhotoInViewer(idx);
+            tbody.appendChild(tr);
+        });
+
+        // Zusätzliche Scherz-Datei im Papierkorb
+        const jokeRow = document.createElement('tr');
+        jokeRow.className = 'trash-row';
+        jokeRow.innerHTML = `
+            <td>⚙️ <b>Lohnerhoehung_2026.exe</b></td>
+            <td style="font-family:'Courier New',monospace; font-size:11px;">C:\\KANTON\\FINANZEN\\</td>
+            <td>0 KB</td>
+        `;
+        jokeRow.onclick = () => {
+            play8Bit(180, 0.16, 'sawtooth', 0.05);
+            alert('❌ FEHLER 404:\n\n«Lohnerhoehung_2026.exe» hat 0 KB und kann nicht ausgeführt werden. Bitte warten Sie auf das Update 2030!');
+        };
+        tbody.appendChild(jokeRow);
+    }
+
+    function showPhotoInViewer(idx) {
+        currentPhotoIndex = idx;
+        const photo = TRASH_PHOTOS[idx];
+        const img = document.getElementById('viewer-img');
+        document.getElementById('viewer-title').innerText = `🖼️ Bildbetrachter 1.0 – [${photo.label}] (${idx + 1}/${TRASH_PHOTOS.length})`;
+        document.getElementById('viewer-caption').innerText = `📁 Herkunft: ${photo.origin}${photo.label}  |  ${photo.note}`;
+        img.onerror = () => {
+            document.getElementById('viewer-caption').innerText = `⚠️ Bild '${photo.file}' noch nicht gefunden – ist der GitHub-Commit schon durch?`;
+        };
+        img.src = photo.file;
+        openWindow('w90-viewer-win');
+        unlockEgg('trash', 'Geheime Beweisfotos im Papierkorb aufgespürt!');
+    }
+
+    /* ----------------------------------------------------------------------
+       7. MS-DOS KONSOLE MIT GEHEIMEN BEFEHLEN
+       ---------------------------------------------------------------------- */
+    function initDosConsole() {
+        const out = document.getElementById('dos-output');
+        const inp = document.getElementById('dos-input');
+        const send = document.getElementById('dos-send');
+
+        function printDos(text) {
+            out.innerHTML += text + '<br>';
+            out.scrollTop = out.scrollHeight;
+        }
+
+        printDos('BAMBUS-DOS Version 4.01 (C) 1990 Kanton Uri');
+        printDos('Tippe <b>help</b> für alle geheimen Befehle.<br>');
+
+        function runCommand() {
+            const raw = inp.value.trim();
+            if (!raw) return;
+            const cmd = raw.toLowerCase();
+            inp.value = '';
+            printDos(`<span style="color:#fff;">C:\\BAMBUS&gt; ${raw}</span>`);
+            play8Bit(560, 0.03);
+
+            if (cmd === 'help') {
+                printDos('Verfügbare Befehle:');
+                printDos('  DIR      - Versteckte Dateien auflisten');
+                printDos('  XY       - Geheimakte Polizist XY öffnen');
+                printDos('  KAFFEE   - Pausenraum-Status abfragen');
+                printDos('  KRUEMEL  - Wachtmeister Krümel grüssen');
+                printDos('  LOHN     - Lohn-Prognose berechnen');
+                printDos('  COLOR    - Matrix-Hacker-Modus umschalten');
+                printDos('  BSOD     - System kontrolliert sprengen');
+                printDos('  CLS      - Bildschirm leeren');
+            } else if (cmd === 'dir') {
+                printDos(' Datenträger in Laufwerk C: ist BAMBUS_90');
+                printDos('  SCHADEN  DOC    14.03.94  -> Siehe BambusWord!');
+                printDos('  RECYCLED &lt;DIR&gt;  6 GEHEIME FOTOS IM PAPIERKORB!');
+                printDos('  XY_AKTE  TXT    [VERSCHLÜSSELT]');
+            } else if (cmd === 'xy') {
+                printDos('=== AKTE POLIZIST XY ===');
+                printDos('Status: Legendär. Aufenthaltsort: Unbekannt.');
+                printDos('Letzte Sichtung: Hat im Pausenraum den letzten Kaffee genommen und ist durch die Wand verschwunden. 👻');
+                unlockEgg('dos', 'MS-DOS Geheim-Befehl geknackt! Echter 90er-Hacker!');
+            } else if (cmd === 'kaffee') {
+                printDos('   ( (');
+                printDos('    ) )');
+                printDos(' ........');
+                printDos(' |      |]  Füllstand: 12% (ALARMSTUFE ROT!)');
+                printDos(' \\      /');
+                printDos('  `----\'');
+                unlockEgg('dos', 'MS-DOS Geheim-Befehl geknackt! Echter 90er-Hacker!');
+            } else if (cmd === 'kruemel') {
+                printDos('🐹 WACHTMEISTER KRÜMEL MELDET SICH ZUM DIENST!');
+                printDos('«Hab die Sonnenblumenkerne gezählt. Alles ruhig am Gotthard.»');
+                unlockEgg('dos', 'MS-DOS Geheim-Befehl geknackt! Echter 90er-Hacker!');
+            } else if (cmd === 'lohn') {
+                printDos('Berechne Lohnanpassung 2026...');
+                printDos('Ergebnis: + 0.00 CHF + 1x feuchter Händedruck.');
+                unlockEgg('dos', 'MS-DOS Geheim-Befehl geknackt! Echter 90er-Hacker!');
+            } else if (cmd === 'color') {
+                out.classList.toggle('matrix-green');
+                printDos('Hacker-Farbschema umgeschaltet!');
+            } else if (cmd === 'bsod') {
+                showBSOD();
+            } else if (cmd === 'cls') {
+                out.innerHTML = '';
+            } else {
+                printDos(`Befehl oder Dateiname '${raw}' nicht gefunden. Tippe <b>help</b>.`);
+            }
+            printDos('');
+        }
+
+        send.onclick = runCommand;
+        inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') runCommand(); });
+    }
+
+    /* ----------------------------------------------------------------------
+       8. LOHN-RECHNER 90 (FUNKTIONIERENDER RECHNER + LOHN-EASTER-EGG)
+       ---------------------------------------------------------------------- */
+    function initCalculator() {
+        const grid = document.getElementById('calc-grid');
+        const disp = document.getElementById('calc-disp');
+        const note = document.getElementById('calc-note');
+        let expr = '';
+
+        const btns = ['7', '8', '9', '/', '4', '5', '6', '*', '1', '2', '3', '-', 'C', '0', '=', '+'];
+        btns.forEach(b => {
+            const el = document.createElement('button');
+            el.className = 'w90-btn calc-btn';
+            el.innerText = b;
+            el.onclick = () => {
+                play8Bit(580, 0.03);
+                note.innerText = 'Bereit für Budget-Berechnung';
+                if (b === 'C') {
+                    expr = '';
+                    disp.innerText = '0';
+                } else if (b === '=') {
+                    try {
+                        if (/^[0-9+\-*/.() ]+$/.test(expr)) {
+                            const res = Function('"use strict";return (' + expr + ')')();
+                            expr = String(Math.round(res * 100) / 100);
+                            disp.innerText = expr;
+                        }
+                    } catch (e) {
+                        disp.innerText = 'ERROR';
+                        expr = '';
+                    }
+                } else {
+                    expr += b;
+                    disp.innerText = expr;
+                }
+            };
+            grid.appendChild(el);
+        });
+
+        const lohnBtn = document.createElement('button');
+        lohnBtn.className = 'w90-btn calc-lohn-btn';
+        lohnBtn.innerText = '💰 + LOHNERHÖHUNG BERECHNEN';
+        lohnBtn.onclick = () => {
+            play8Bit(240, 0.18, 'sawtooth', 0.05);
+            disp.innerText = '0.00 CHF';
+            expr = '';
+            note.innerText = 'Abgelehnt! Neue Einreihung erst ab 2030 😉';
+            unlockEgg('calc', 'Lohn-Rechner 90 getestet: Mathematisch exakt 0.00 CHF Plus!');
+        };
+        grid.appendChild(lohnBtn);
+    }
+
+    /* ----------------------------------------------------------------------
+       9. RETRO-SPIELE STARTER & SCHLIESSEN
+       ---------------------------------------------------------------------- */
     function closeRetroGame() {
         if (activeGameCleanup) { activeGameCleanup(); activeGameCleanup = null; }
-        document.getElementById('w90-game-win').style.display = 'none';
+        closeWindow('w90-game-win', 'tab-game');
         document.getElementById('w90-game-stage').innerHTML = '';
-        document.getElementById('tab-game').style.display = 'none';
-        document.getElementById('w90-main-win').style.display = 'flex';
-        bringToFront('w90-main-win');
-        play8Bit(340, 0.05);
+        openWindow('w90-main-win');
     }
 
     function launchRetroGame(type) {
@@ -1085,7 +1808,7 @@ const WARTUNG_AKTIV = true;
 
         if (type === 'snake') {
             document.getElementById('w90-game-title').innerText = '🐍 SNAKE_90.EXE';
-            tab.innerText = '🐍 Snake \'90';
+            tab.innerText = '🐍 Snake';
             startSnakeGame();
         } else if (type === 'minesweeper') {
             document.getElementById('w90-game-title').innerText = '💣 RAPPORT-SWEEPER.EXE';
@@ -1099,7 +1822,7 @@ const WARTUNG_AKTIV = true;
     }
 
     /* ----------------------------------------------------------------------
-       5. RETRO SPIEL 1: BAMBUS SNAKE '90
+       10. RETRO SPIEL 1: BAMBUS SNAKE '90
        ---------------------------------------------------------------------- */
     function startSnakeGame() {
         const hs = parseInt(localStorage.getItem('w90_snake_hs') || '0', 10);
@@ -1135,10 +1858,7 @@ const WARTUNG_AKTIV = true;
             while (tries < 100) {
                 const fx = Math.floor(Math.random() * count);
                 const fy = Math.floor(Math.random() * count);
-                if (!snake.some(s => s.x === fx && s.y === fy)) {
-                    food = { x: fx, y: fy };
-                    return;
-                }
+                if (!snake.some(s => s.x === fx && s.y === fy)) { food = { x: fx, y: fy }; return; }
                 tries++;
             }
         }
@@ -1164,24 +1884,18 @@ const WARTUNG_AKTIV = true;
         document.getElementById('snk-restart').onclick = () => startSnakeGame();
 
         function draw() {
-            // Klassischer grüner 90er LCD-Look
             ctx.fillStyle = '#9bbc0f';
             ctx.fillRect(0, 0, 300, 300);
-
-            // Dezentes Raster
             ctx.strokeStyle = 'rgba(15, 56, 15, 0.12)';
             for (let i = 0; i <= count; i++) {
                 ctx.beginPath(); ctx.moveTo(i * grid, 0); ctx.lineTo(i * grid, 300); ctx.stroke();
                 ctx.beginPath(); ctx.moveTo(0, i * grid); ctx.lineTo(300, i * grid); ctx.stroke();
             }
-
-            // Essen
             ctx.fillStyle = '#0f380f';
             ctx.fillRect(food.x * grid + 4, food.y * grid + 4, grid - 8, grid - 8);
             ctx.fillStyle = '#b91c1c';
             ctx.fillRect(food.x * grid + 6, food.y * grid + 6, grid - 12, grid - 12);
 
-            // Schlange
             snake.forEach((seg, idx) => {
                 ctx.fillStyle = idx === 0 ? '#0f380f' : '#306230';
                 ctx.fillRect(seg.x * grid + 1, seg.y * grid + 1, grid - 2, grid - 2);
@@ -1203,7 +1917,6 @@ const WARTUNG_AKTIV = true;
             if (!alive) return;
             dir = nextDir;
             const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
-
             if (head.x < 0 || head.x >= count || head.y < 0 || head.y >= count ||
                 snake.some(s => s.x === head.x && s.y === head.y)) {
                 alive = false;
@@ -1211,7 +1924,6 @@ const WARTUNG_AKTIV = true;
                 draw();
                 return;
             }
-
             snake.unshift(head);
             if (head.x === food.x && head.y === food.y) {
                 score += 10;
@@ -1230,14 +1942,11 @@ const WARTUNG_AKTIV = true;
         }, 125);
 
         draw();
-        activeGameCleanup = () => {
-            clearInterval(tick);
-            window.removeEventListener('keydown', onKey);
-        };
+        activeGameCleanup = () => { clearInterval(tick); window.removeEventListener('keydown', onKey); };
     }
 
     /* ----------------------------------------------------------------------
-       6. RETRO SPIEL 2: RAPPORT-SWEEPER (ORIGINAL WIN 90 MINESWEEPER)
+       11. RETRO SPIEL 2: RAPPORT-SWEEPER (WIN 90 MINESWEEPER)
        ---------------------------------------------------------------------- */
     function startMinesweeperGame() {
         const SIZE = 9, MINES = 10;
@@ -1258,7 +1967,6 @@ const WARTUNG_AKTIV = true;
         let board = [], revealed = [], flagged = [];
         let firstClick = true, gameOver = false, flagMode = false;
         let seconds = 0, timerId = null, revealedCount = 0;
-
         const colors = ['', '#0000ff', '#008000', '#ff0000', '#000080', '#800000', '#008080', '#000000', '#808080'];
 
         for (let r = 0; r < SIZE; r++) {
@@ -1294,8 +2002,7 @@ const WARTUNG_AKTIV = true;
         function updateMinesLed() {
             let flags = 0;
             flagged.forEach(row => row.forEach(f => { if (f) flags++; }));
-            const left = Math.max(0, MINES - flags);
-            document.getElementById('ms-mines').innerText = String(left).padStart(3, '0');
+            document.getElementById('ms-mines').innerText = String(Math.max(0, MINES - flags)).padStart(3, '0');
         }
 
         function revealCell(r, c) {
@@ -1314,7 +2021,6 @@ const WARTUNG_AKTIV = true;
                 cellEl.innerText = '💣';
                 document.getElementById('ms-face').innerText = '😵';
                 play8Bit(110, 0.3, 'sawtooth', 0.06);
-                // Alle Minen zeigen
                 for (let rr = 0; rr < SIZE; rr++) {
                     for (let cc = 0; cc < SIZE; cc++) {
                         if (board[rr][cc] === -1 && !(rr === r && cc === c)) {
@@ -1375,10 +2081,7 @@ const WARTUNG_AKTIV = true;
                     play8Bit(640, 0.03);
                     revealCell(r, c);
                 };
-                btn.oncontextmenu = (e) => {
-                    e.preventDefault();
-                    toggleFlag(r, c);
-                };
+                btn.oncontextmenu = (e) => { e.preventDefault(); toggleFlag(r, c); };
                 gridEl.appendChild(btn);
             }
         }
@@ -1395,7 +2098,7 @@ const WARTUNG_AKTIV = true;
     }
 
     /* ----------------------------------------------------------------------
-       7. RETRO SPIEL 3: BAMBUS BREAKOUT '91
+       12. RETRO SPIEL 3: BAMBUS BREAKOUT '91
        ---------------------------------------------------------------------- */
     function startBreakoutGame() {
         const hs = parseInt(localStorage.getItem('w90_break_hs') || '0', 10);
@@ -1473,16 +2176,9 @@ const WARTUNG_AKTIV = true;
             ball.x += ball.vx;
             ball.y += ball.vy;
 
-            if (ball.x - ball.r < 0 || ball.x + ball.r > canvas.width) {
-                ball.vx *= -1;
-                play8Bit(420, 0.03);
-            }
-            if (ball.y - ball.r < 0) {
-                ball.vy *= -1;
-                play8Bit(420, 0.03);
-            }
+            if (ball.x - ball.r < 0 || ball.x + ball.r > canvas.width) { ball.vx *= -1; play8Bit(420, 0.03); }
+            if (ball.y - ball.r < 0) { ball.vy *= -1; play8Bit(420, 0.03); }
 
-            // Paddle-Kollision
             if (ball.vy > 0 && ball.y + ball.r >= 274 && ball.y - ball.r <= 284 &&
                 ball.x >= paddle.x && ball.x <= paddle.x + paddle.w) {
                 const offset = (ball.x - (paddle.x + paddle.w / 2)) / (paddle.w / 2);
@@ -1491,7 +2187,6 @@ const WARTUNG_AKTIV = true;
                 play8Bit(600, 0.05);
             }
 
-            // Ziegel-Kollision
             let remaining = 0;
             bricks.forEach(b => {
                 if (!b.alive) return;
@@ -1526,7 +2221,6 @@ const WARTUNG_AKTIV = true;
                 playBootChime();
             }
 
-            // Ball verloren
             if (ball.y > canvas.height + 10) {
                 lives--;
                 document.getElementById('brk-lives').innerText = '❤️'.repeat(Math.max(0, lives)) || '💀';
@@ -1547,7 +2241,6 @@ const WARTUNG_AKTIV = true;
                 ball = { x: 160, y: 230, vx: 3.1, vy: -3.2, r: 6 };
             }
 
-            // Paddle & Ball zeichnen
             ctx.fillStyle = '#c0c0c0';
             ctx.fillRect(paddle.x, 274, paddle.w, paddle.h);
             ctx.fillStyle = '#ffffff';
